@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Live Scanner - QR SaaS</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial;
+            background: #0f172a;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .box {
+            background: #1e293b;
+            padding: 25px;
+            border-radius: 12px;
+            width: 380px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+        }
+
+        video {
+            width: 100%;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border: 2px solid #334155;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: none;
+            margin-top: 10px;
+            outline: none;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 10px;
+            background: #3b82f6;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #2563eb;
+        }
+
+        .result {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+
+        .success { background: green; }
+        .error { background: red; }
+        .warning { background: orange; }
+
+        .hint {
+            font-size: 12px;
+            color: #94a3b8;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="box">
+    <h2>📷 Live QR Scanner</h2>
+
+    <!-- CAMERA -->
+    <video id="video" autoplay></video>
+
+    <input id="ticket" placeholder="Scanned ticket will appear here">
+
+    <button onclick="validate()">Validate Ticket</button>
+
+    <div id="result"></div>
+
+    <div class="hint">
+        Camera scanning enabled (manual fallback included)
+    </div>
+</div>
+
+<script>
+// ---------------- CAMERA START ----------------
+const video = document.getElementById("video");
+
+navigator.mediaDevices.getUserMedia({ video: true })
+.then(stream => {
+    video.srcObject = stream;
+})
+.catch(err => {
+    console.log("Camera not allowed");
+});
+
+// ---------------- VALIDATE ----------------
+async function validate() {
+    const ticket = document.getElementById("ticket").value;
+
+    const formData = new FormData();
+    formData.append("ticket", ticket);
+
+    const res = await fetch("/scan", {
+        method: "POST",
+        body: formData
+    });
+
+    const data = await res.json();
+
+    const result = document.getElementById("result");
+
+    if (data.status === "SUCCESS") {
+        result.className = "result success";
+        result.innerHTML = "✔ VALID: " + data.name;
+        beep(true);
+    }
+    else if (data.status === "ALREADY USED") {
+        result.className = "result warning";
+        result.innerHTML = "⚠ ALREADY USED";
+        beep(false);
+    }
+    else {
+        result.className = "result error";
+        result.innerHTML = "✖ INVALID TICKET";
+        beep(false);
+    }
+}
+
+// ---------------- SOUND ----------------
+function beep(success) {
+    const audio = new Audio(
+        success
+        ? "https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg"
+        : "https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg"
+    );
+    audio.play();
+}
+</script>
+
+</body>
+</html>
